@@ -12,7 +12,7 @@
 <div id="d" style="position:fixed;top:40px;left:8px;color:#fff;font:12px monospace;white-space:pre-wrap;max-width:90vw;z-index:2"></div>
 <script>
 const q = new URLSearchParams(location.search);
-const STEPS = +q.get('s') || 10000, PASSES = +q.get('p') || 64;
+const STEPS = +q.get('s') || 20000, PASSES = +q.get('p') || 128, SCALE = +q.get('r') || 3;
 const gl = c.getContext('webgl2', {antialias:false, powerPreference:'high-performance'});
 const vs = `#version 300 es
 void main(){
@@ -70,30 +70,30 @@ try {
   res = gl.getUniformLocation(prog, 'res');
   tLoc = gl.getUniformLocation(prog, 't');
   gl.uniform1i(gl.getUniformLocation(prog, 'steps'), STEPS);
-} catch (e) { d.textContent = 'v10 błąd: ' + e.message; }
+} catch (e) { d.textContent = 'v12 błąd: ' + e.message; }
 
 function startShader(){
   gui.style.display = 'none';
   c.style.display = 'block';
-  c.width = innerWidth*devicePixelRatio*2;
-  c.height = innerHeight*devicePixelRatio*2;
+  c.width = innerWidth*devicePixelRatio*SCALE;
+  c.height = innerHeight*devicePixelRatio*SCALE;
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.uniform2f(res, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.enable(gl.BLEND);
   gl.blendColor(0,0,0,0.5);
   gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
   let n = 0, last = performance.now();
-  addEventListener('click', () => { stopped = true; d.textContent = 'v10: zatrzymano'; });
+  addEventListener('click', () => { stopped = true; d.textContent = 'v12: zatrzymano'; });
   function draw(now){
     if (stopped) return;
-    if (gl.isContextLost()) { d.textContent = 'v10: GPU/WebGL padło'; return; }
+    if (gl.isContextLost()) { d.textContent = 'v12: GPU/WebGL padło'; return; }
     gl.uniform1f(tLoc, now/1000);
     for (let i = 0; i < PASSES; i++) { gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); }
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
     n++;
     const dt = performance.now() - last;
     if (dt > 1000) {
-      d.textContent = 'v10: ' + STEPS + ' kroków, ×' + PASSES + ', ' + (n*1000/dt).toFixed(2) + ' FPS';
+      d.textContent = 'v12: ' + STEPS + ' kroków, ×' + PASSES + ', ' + SCALE + 'x, ' + (n*1000/dt).toFixed(2) + ' FPS';
       n = 0; last = performance.now();
     }
     requestAnimationFrame(draw);
