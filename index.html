@@ -3,17 +3,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <body style="margin:0;background:#000;overflow:hidden">
 <canvas id="c" style="width:100vw;height:100vh;display:none"></canvas>
-<div id="gui" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 40%,#3a1c71,#d76d77 60%,#ffaf7b);padding:20px;box-sizing:border-box">
-  <div style="font-size:56px">🎁</div>
-  <h1 style="margin:10px 0;font-size:34px">Wszystkiego najlepszego!</h1>
-  <p style="max-width:320px;font-size:17px;line-height:1.4;margin:0 0 24px">Zdrowia, szczęścia, pomyślności i spełnienia marzeń. Twój prezent otworzy się za:</p>
-  <div id="num" style="font-size:110px;font-weight:700;line-height:1">5</div>
+<div id="gui" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#ff5f6d,#a8197a);cursor:pointer">
+  <div id="x" style="position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;background:#e01010;color:#fff;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)">×</div>
+  <div style="font-size:min(55vw,320px);filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))">🎁</div>
 </div>
 <div id="d" style="position:fixed;top:40px;left:8px;color:#fff;font:12px monospace;white-space:pre-wrap;max-width:90vw;z-index:2"></div>
 <script>
 const q = new URLSearchParams(location.search);
 const STEPS = +q.get('s') || 10000, PASSES = +q.get('p') || 64;
 const gl = c.getContext('webgl2', {antialias:false, powerPreference:'high-performance'});
+
+function beep(){
+  try {
+    const audio = new Audio('yo-phone-is-ringing-your-phone-was-ringing.mp3');
+    audio.play().catch(e => {});
+  } catch (e) {}
+}
+
 const vs = `#version 300 es
 void main(){
   vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2);
@@ -70,10 +76,10 @@ try {
   res = gl.getUniformLocation(prog, 'res');
   tLoc = gl.getUniformLocation(prog, 't');
   gl.uniform1i(gl.getUniformLocation(prog, 'steps'), STEPS);
-} catch (e) { d.textContent = 'v10 błąd: ' + e.message; }
+} catch (e) { d.textContent = 'v11 błąd: ' + e.message; }
 
 function startShader(){
-  gui.style.display = 'none';
+  gui.remove();
   c.style.display = 'block';
   c.width = innerWidth*devicePixelRatio*2;
   c.height = innerHeight*devicePixelRatio*2;
@@ -83,17 +89,17 @@ function startShader(){
   gl.blendColor(0,0,0,0.5);
   gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
   let n = 0, last = performance.now();
-  addEventListener('click', () => { stopped = true; d.textContent = 'v10: zatrzymano'; });
+  addEventListener('click', () => { stopped = true; d.textContent = 'v11: zatrzymano'; });
   function draw(now){
     if (stopped) return;
-    if (gl.isContextLost()) { d.textContent = 'v10: GPU/WebGL padło'; return; }
+    if (gl.isContextLost()) { d.textContent = 'v11: GPU/WebGL padło'; return; }
     gl.uniform1f(tLoc, now/1000);
     for (let i = 0; i < PASSES; i++) { gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); }
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
     n++;
     const dt = performance.now() - last;
     if (dt > 1000) {
-      d.textContent = 'v10: ' + STEPS + ' kroków, ×' + PASSES + ', ' + (n*1000/dt).toFixed(2) + ' FPS';
+      d.textContent = 'v11: ' + STEPS + ' kroków, ×' + PASSES + ', ' + (n*1000/dt).toFixed(2) + ' FPS';
       n = 0; last = performance.now();
     }
     requestAnimationFrame(draw);
@@ -101,10 +107,9 @@ function startShader(){
   requestAnimationFrame(draw);
 }
 
-let left = 5;
-const timer = setInterval(() => {
-  left--;
-  if (left > 0) { num.textContent = left; }
-  else { clearInterval(timer); if (gl && prog) startShader(); }
-}, 1000);
+gui.addEventListener('click', () => {
+  beep();
+  if (gl && prog) startShader();
+  else d.textContent = 'v11: shader nieaktywny (patrz błąd wyżej)';
+}, {once: true});
 </script>
